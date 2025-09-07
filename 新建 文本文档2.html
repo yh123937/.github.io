@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选课系统--杨鸿自编，违者必究</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        .header {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        .header h1 {
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin: 0;
+        }
+        .header p {
+            font-size: 1.1rem;
+            margin: 5px 0 0;
+            opacity: 0.9;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 25px;
+            border: none;
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card-header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border-radius: 12px 12px 0 0 !important;
+            padding: 15px 20px;
+            font-weight: 600;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+        }
+        .module {
+            display: none;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 25px;
+        }
+        .active-module {
+            display: block;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px 0;
+            margin-top: 40px;
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        .course-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .course-card:hover {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+        .login-container {
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+        }
+        .nav-tabs .nav-link {
+            color: #495057;
+            font-weight: 600;
+            padding: 10px 20px;
+        }
+        .table th {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        .highlight {
+            background-color: #fff8e1;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>选课系统</h1>
+        <p>杨鸿自编，违者必究</p>
+    </div>
+
+    <div class="container">
+        <!-- 登录区域 -->
+        <div class="login-container" id="loginArea">
+            <h3 class="text-center mb-4">管理员登录</h3>
+            <div class="mb-3">
+                <label for="adminUsername" class="form-label">用户名</label>
+                <input type="text" class="form-control" id="adminUsername" placeholder="请输入管理员用户名">
+            </div>
+            <div class="mb-3">
+                <label for="adminPassword" class="form-label">密码</label>
+                <input type="password" class="form-control" id="adminPassword" placeholder="请输入管理员密码">
+            </div>
+            <button class="btn btn-primary w-100" onclick="adminLogin()">登录</button>
+            
+            <hr>
+            
+            <h5 class="text-center mb-3">学生选课登录</h5>
+            <div class="mb-3">
+                <label for="studentGrade" class="form-label">年级</label>
+                <input type="text" class="form-control" id="studentGrade" placeholder="请输入年级">
+            </div>
+            <div class="mb-3">
+                <label for="studentClass" class="form-label">班级</label>
+                <input type="text" class="form-control" id="studentClass" placeholder="请输入班级">
+            </div>
+            <div class="mb-3">
+                <label for="studentName" class="form-label">姓名</label>
+                <input type="text" class="form-control" id="studentName" placeholder="请输入姓名">
+            </div>
+            <button class="btn btn-success w-100" onclick="studentLogin()">学生登录</button>
+        </div>
+
+        <!-- 主功能区域 -->
+        <div id="mainArea" style="display: none;">
+            <!-- 导航 -->
+            <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">管理员功能</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="student-tab" data-bs-toggle="tab" data-bs-target="#student" type="button" role="tab">学生选课</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="courses-tab" data-bs-toggle="tab" data-bs-target="#courses" type="button" role="tab">课程列表</button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="myTabContent">
+                <!-- 管理员功能 -->
+                <div class="tab-pane fade show active" id="admin" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header">上传学生信息</div>
+                        <div class="card-body">
+                            <div class="highlight">
+                                <p>学生信息Excel模板包含以下列：年级、班级、姓名、电话号码</p>
+                                <button class="btn btn-sm btn-success" onclick="downloadTemplate('student')">下载学生信息模板</button>
+                            </div>
+                            <input type="file" id="studentFile" class="form-control mb-3" accept=".xlsx, .xls">
+                            <button class="btn btn-primary" onclick="uploadStudentFile()">上传学生信息</button>
+                            <div id="studentFileInfo" class="mt-3"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">上传教师课程信息</div>
+                        <div class="card-body">
+                            <div class="highlight">
+                                <p>教师课程信息Excel模板包含以下列：教师姓名、开课名称、最大容量、教授年级</p>
+                                <button class="btn btn-sm btn-success" onclick="downloadTemplate('course')">下载课程信息模板</button>
+                            </div>
+                            <input type="file" id="courseFile" class="form-control mb-3" accept=".xlsx, .xls">
+                            <button class="btn btn-primary" onclick="uploadCourseFile()">上传课程信息</button>
+                            <div id="courseFileInfo" class="mt-3"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">设置选课时间</div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="startTime" class="form-label">开始时间</label>
+                                    <input type="datetime-local" class="form-control" id="startTime">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="endTime" class="form-label">结束时间</label>
+                                    <input type="datetime-local" class="form-control" id="endTime">
+                                </div>
+                            </div>
+                            <button class="btn btn-primary me-2" onclick="setSelectionTime()">设置选课时间</button>
+                            <button class="btn btn-info" onclick="generateSelectionLink()">生成选课链接</button>
+                            <div id="selectionLink" class="mt-3"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">选课信息管理</div>
+                        <div class="card-body">
+                            <button class="btn btn-primary me-2" onclick="previewSelections()">预览选课信息</button>
+                            <button class="btn btn-success me-2" onclick="exportSelections()">导出选课信息</button>
+                            <button class="btn btn-danger" onclick="clearAllData()">清空所有数据</button>
+                            <div id="previewArea" class="mt-4"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 学生选课 -->
+                <div class="tab-pane fade" id="student" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header">学生选课</div>
+                        <div class="card-body">
+                            <div id="studentInfo" class="mb-4 p-3 bg-light rounded">
+                                <h5>学生信息</h5>
+                                <p id="studentDetail">请先登录</p>
+                            </div>
+                            
+                            <div id="selectionStatus" class="alert alert-info mb-4">
+                                当前选课状态：未开始
+                            </div>
+                            
+                            <div id="mySelection" class="mb-4 p-3 bg-light rounded">
+                                <h5>我的选课</h5>
+                                <p id="selectedCourse">尚未选择课程</p>
+                            </div>
+                            
+                            <h5 class="mb-3">可选课程</h5>
+                            <div id="availableCourses" class="row">
+                                <!-- 课程卡片将通过JS动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 课程列表 -->
+                <div class="tab-pane fade" id="courses" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header">所有课程列表</div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>课程名称</th>
+                                            <th>授课教师</th>
+                                            <th>最大容量</th>
+                                            <th>已选人数</th>
+                                            <th>教授年级</th>
+                                            <th>状态</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="courseTable">
+                                        <!-- 课程数据将通过JS动态生成 -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>© 2025 选课系统 - 杨鸿开发。保留所有权利。</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 初始化数据
+        if (!localStorage.getItem('students')) {
+            localStorage.setItem('students', JSON.stringify([]));
+        }
+        if (!localStorage.getItem('courses')) {
+            localStorage.setItem('courses', JSON.stringify([]));
+        }
+        if (!localStorage.getItem('selections')) {
+            localStorage.setItem('selections', JSON.stringify([]));
+        }
+        if (!localStorage.getItem('selectionTime')) {
+            localStorage.setItem('selectionTime', JSON.stringify({ start: null, end: null }));
+        }
+        if (!localStorage.getItem('adminLoggedIn')) {
+            localStorage.setItem('adminLoggedIn', 'false');
+        }
+        if (!localStorage.getItem('studentLoggedIn')) {
+            localStorage.setItem('studentLoggedIn', 'false');
+        }
+
+        // 管理员登录
+        function adminLogin() {
+            const username = document.getElementById('adminUsername').value;
+            const password = document.getElementById('adminPassword').value;
+            
+            if (username === 'admin' && password === 'admin123') {
+                localStorage.setItem('adminLoggedIn', 'true');
+                document.getElementById('loginArea').style.display = 'none';
+                document.getElementById('mainArea').style.display = 'block';
+                alert('管理员登录成功！');
+            } else {
+                alert('用户名或密码错误！');
+            }
+        }
+
+        // 学生登录
+        function studentLogin() {
+            const grade = document.getElementById('studentGrade').value;
+            const className = document.getElementById('studentClass').value;
+            const name = document.getElementById('studentName').value;
+            
+            const students = JSON.parse(localStorage.getItem('students'));
+            const student = students.find(s => 
+                s.grade === grade && s.class === className && s.name === name
+            );
+            
+            if (student) {
+                localStorage.setItem('currentStudent', JSON.stringify(student));
+                localStorage.setItem('studentLoggedIn', 'true');
+                document.getElementById('loginArea').style.display = 'none';
+                document.getElementById('mainArea').style.display = 'block';
+                updateStudentInfo();
+                loadAvailableCourses();
+                alert('学生登录成功！');
+            } else {
+                alert('学生信息未找到，请确认输入是否正确或联系管理员！');
+            }
+        }
+
+        // 更新学生信息显示
+        function updateStudentInfo() {
+            if (localStorage.getItem('studentLoggedIn') === 'true') {
+                const student = JSON.parse(localStorage.getItem('currentStudent'));
+                document.getElementById('studentDetail').textContent = 
+                    `年级：${student.grade} | 班级：${student.class} | 姓名：${student.name} | 电话：${student.phone}`;
+                
+                // 检查是否已选课
+                const selections = JSON.parse(localStorage.getItem('selections'));
+                const mySelection = selections.find(s => 
+                    s.studentId === student.id
+                );
+                
+                if (mySelection) {
+                    const courses = JSON.parse(localStorage.getItem('courses'));
+                    const course = courses.find(c => c.id === mySelection.courseId);
+                    document.getElementById('selectedCourse').textContent = 
+                        `${course.name} - ${course.teacher}`;
+                } else {
+                    document.getElementById('selectedCourse').textContent = '尚未选择课程';
+                }
+                
+                updateSelectionStatus();
+            }
+        }
+
+        // 更新选课状态
+        function updateSelectionStatus() {
+            const selectionTime = JSON.parse(localStorage.getItem('selectionTime'));
+            const now = new Date();
+            const startTime = selectionTime.start ? new Date(selectionTime.start) : null;
+            const endTime = selectionTime.end ? new Date(selectionTime.end) : null;
+            
+            let statusText = '';
+            let statusClass = '';
+            
+            if (!startTime || !endTime) {
+                statusText = '未设置选课时间';
+                statusClass = 'alert-secondary';
+            } else if (now < startTime) {
+                statusText = '选课未开始';
+                statusClass = 'alert-info';
+            } else if (now > endTime) {
+                statusText = '选课已结束';
+                statusClass = 'alert-danger';
+            } else {
+                statusText = '选课进行中';
+                statusClass = 'alert-success';
+            }
+            
+            document.getElementById('selectionStatus').textContent = `当前选课状态：${statusText}`;
+            document.getElementById('selectionStatus').className = `alert ${statusClass}`;
+        }
+
+        // 加载可用课程
+        function loadAvailableCourses() {
+            const courses = JSON.parse(localStorage.getItem('courses'));
+            const selections = JSON.parse(localStorage.getItem('selections'));
+            const student = JSON.parse(localStorage.getItem('currentStudent'));
+            
+            const availableCoursesContainer = document.getElementById('availableCourses');
+            availableCoursesContainer.innerHTML = '';
+            
+            courses.forEach(course => {
+                // 检查课程是否适用于学生年级
+                if (course.targetGrade && course.targetGrade !== student.grade) {
+                    return;
+                }
+                
+                // 计算已选人数
+                const selectedCount = selections.filter(s => s.courseId === course.id).length;
+                
+                // 创建课程卡片
+                const courseCard = document.createElement('div');
+                courseCard.className = 'col-md-4 mb-4';
+                courseCard.innerHTML = `
+                    <div class="card course-card" onclick="selectCourse(${course.id})">
+                        <div class="card-body">
+                            <h5 class="card-title">${course.name}</h5>
+                            <p class="card-text">授课教师: ${course.teacher}</p>
+                            <p class="card-text">容量: ${selectedCount}/${course.capacity}</p>
+                            <p class="card-text">适合年级: ${course.targetGrade || '全部'}</p>
+                            ${selectedCount >= course.capacity ? 
+                                '<span class="badge bg-danger status-badge">已满</span>' : 
+                                '<span class="badge bg-success status-badge">可选</span>'}
+                        </div>
+                    </div>
+                `;
+                
+                availableCoursesContainer.appendChild(courseCard);
+            });
+        }
+
+        // 选课功能
+        function selectCourse(courseId) {
+            if (localStorage.getItem('studentLoggedIn') !== 'true') {
+                alert('请先登录！');
+                return;
+            }
+            
+            // 检查选课时间
+            const selectionTime = JSON.parse(localStorage.getItem('selectionTime'));
+            const now = new Date();
+            const startTime = selectionTime.start ? new Date(selectionTime.start) : null;
+            const endTime = selectionTime.end ? new Date(selectionTime.end) : null;
+            
+            if (!startTime || !endTime) {
+                alert('选课时间未设置！');
+                return;
+            }
+            
+            if (now < startTime) {
+                alert('选课尚未开始！');
+                return;
+            }
+            
+            if (now > endTime) {
+                alert('选课已结束！');
+                return;
+            }
+            
+            const student = JSON.parse(localStorage.getItem('currentStudent'));
+            const selections = JSON.parse(localStorage.getItem('selections'));
+            
+            // 检查是否已经选过课程
+            const existingSelection = selections.find(s => s.studentId === student.id);
+            if (existingSelection) {
+                alert('您已经选择过课程，每人只能选择一门课程！');
+                return;
+            }
+            
+            const courses = JSON.parse(localStorage.getItem('courses'));
+            const course = courses.find(c => c.id === courseId);
+            
+            // 检查课程容量
+            const selectedCount = selections.filter(s => s.courseId === courseId).length;
+            if (selectedCount >= course.capacity) {
+                alert('该课程已满，请选择其他课程！');
+                return;
+            }
+            
+            if (confirm(`确定要选择《${course.name} - ${course.teacher}》这门课程吗？`)) {
+                // 添加选课记录
+                const newSelection = {
+                    id: Date.now(),
+                    studentId: student.id,
+                    courseId: courseId,
+                    selectionTime: new Date().toISOString()
+                };
+                
+                selections.push(newSelection);
+                localStorage.setItem('selections', JSON.stringify(selections));
+                
+                alert('选课成功！');
+                updateStudentInfo();
+                loadAvailableCourses();
+                updateCourseTable();
+            }
+        }
+
+        // 更新课程表格
+        function updateCourseTable() {
+            const courses = JSON.parse(localStorage.getItem('courses'));
+            const selections = JSON.parse(localStorage.getItem('selections'));
+            const courseTable = document.getElementById('courseTable');
+            
+            courseTable.innerHTML = '';
+            
+            courses.forEach(course => {
+                const selectedCount = selections.filter(s => s.courseId === course.id).length;
+                const status = selectedCount >= course.capacity ? '已满' : '可选';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${course.name}</td>
+                    <td>${course.teacher}</td>
+                    <td>${course.capacity}</td>
+                    <td>${selectedCount}</td>
+                    <td>${course.targetGrade || '全部'}</td>
+                    <td><span class="badge ${status === '已满' ? 'bg-danger' : 'bg-success'}">${status}</span></td>
+                `;
+                
+                courseTable.appendChild(row);
+            });
+        }
+
+        // 下载模板
+        function downloadTemplate(type) {
+            let data, filename;
+            
+            if (type === 'student') {
+                data = [
+                    ['年级', '班级', '姓名', '电话号码']
+                ];
+                filename = '学生信息模板.xlsx';
+            } else {
+                data = [
+                    ['教师姓名', '开课名称', '最大容量', '教授年级']
+                ];
+                filename = '课程信息模板.xlsx';
+            }
+            
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '模板');
+            XLSX.writeFile(wb, filename);
+        }
+
+        // 上传学生文件
+        function uploadStudentFile() {
+            const fileInput = document.getElementById('studentFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('请选择文件！');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                
+                // 验证数据格式
+                if (!jsonData[0] || !jsonData[0].hasOwnProperty('年级') || !jsonData[0].hasOwnProperty('班级') || 
+                    !jsonData[0].hasOwnProperty('姓名') || !jsonData[0].hasOwnProperty('电话号码')) {
+                    alert('文件格式不正确，请使用提供的模板！');
+                    return;
+                }
+                
+                // 处理数据
+                const students = jsonData.map((row, index) => ({
+                    id: index + 1,
+                    grade: row['年级'],
+                    class: row['班级'],
+                    name: row['姓名'],
+                    phone: row['电话号码']
+                }));
+                
+                localStorage.setItem('students', JSON.stringify(students));
+                document.getElementById('studentFileInfo').innerHTML = 
+                    `<div class="alert alert-success">成功上传学生信息，共 ${students.length} 条记录</div>`;
+                
+                alert('学生信息上传成功！');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 上传课程文件
+        function uploadCourseFile() {
+            const fileInput = document.getElementById('courseFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('请选择文件！');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                
+                // 验证数据格式
+                if (!jsonData[0] || !jsonData[0].hasOwnProperty('教师姓名') || !jsonData[0].hasOwnProperty('开课名称') || 
+                    !jsonData[0].hasOwnProperty('最大容量') || !jsonData[0].hasOwnProperty('教授年级')) {
+                    alert('文件格式不正确，请使用提供的模板！');
+                    return;
+                }
+                
+                // 处理数据
+                const courses = jsonData.map((row, index) => ({
+                    id: index + 1,
+                    teacher: row['教师姓名'],
+                    name: row['开课名称'],
+                    capacity: parseInt(row['最大容量']),
+                    targetGrade: row['教授年级'] || ''
+                }));
+                
+                localStorage.setItem('courses', JSON.stringify(courses));
+                document.getElementById('courseFileInfo').innerHTML = 
+                    `<div class="alert alert-success">成功上传课程信息，共 ${courses.length} 条记录</div>`;
+                
+                updateCourseTable();
+                alert('课程信息上传成功！');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 设置选课时间
+        function setSelectionTime() {
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            
+            if (!startTime || !endTime) {
+                alert('请设置开始和结束时间！');
+                return;
+            }
+            
+            const selectionTime = {
+                start: new Date(startTime).toISOString(),
+                end: new Date(endTime).toISOString()
+            };
+            
+            localStorage.setItem('selectionTime', JSON.stringify(selectionTime));
+            alert('选课时间设置成功！');
+            updateSelectionStatus();
+        }
+
+        // 生成选课链接
+        function generateSelectionLink() {
+            const selectionTime = JSON.parse(localStorage.getItem('selectionTime'));
+            
+            if (!selectionTime.start || !selectionTime.end) {
+                alert('请先设置选课时间！');
+                return;
+            }
+            
+            // 在实际应用中，这里应该生成一个真实的URL
+            // 由于是单文件应用，我们只生成一个模拟链接
+            const link = window.location.href;
+            document.getElementById('selectionLink').innerHTML = `
+                <div class="alert alert-info">
+                    <p>选课链接：<a href="${link}" target="_blank">${link}</a></p>
+                    <p>选课时间：${new Date(selectionTime.start).toLocaleString()} 至 ${new Date(selectionTime.end).toLocaleString()}</p>
+                    <button class="btn btn-sm btn-outline-primary mt-2" onclick="copyToClipboard('${link}')">复制链接</button>
+                </div>
+            `;
+        }
+
+        // 复制到剪贴板
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('链接已复制到剪贴板！');
+            }).catch(err => {
+                console.error('复制失败:', err);
+            });
+        }
+
+        // 预览选课信息
+        function previewSelections() {
+            const selections = JSON.parse(localStorage.getItem('selections'));
+            const students = JSON.parse(localStorage.getItem('students'));
+            const courses = JSON.parse(localStorage.getItem('courses'));
+            
+            if (selections.length === 0) {
+                document.getElementById('previewArea').innerHTML = '<div class="alert alert-info">暂无选课信息</div>';
+                return;
+            }
+            
+            let html = `
+                <h5>选课信息预览（共 ${selections.length} 条记录）</h5>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>学生姓名</th>
+                                <th>年级班级</th>
+                                <th>联系电话</th>
+                                <th>所选课程</th>
+                                <th>授课教师</th>
+                                <th>选课时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            selections.forEach(selection => {
+                const student = students.find(s => s.id === selection.studentId);
+                const course = courses.find(c => c.id === selection.courseId);
+                
+                if (student && course) {
+                    html += `
+                        <tr>
+                            <td>${student.name}</td>
+                            <td>${student.grade}年级${student.class}班</td>
+                            <td>${student.phone}</td>
+                            <td>${course.name}</td>
+                            <td>${course.teacher}</td>
+                            <td>${new Date(selection.selectionTime).toLocaleString()}</td>
+                        </tr>
+                    `;
+                }
+            });
+            
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            document.getElementById('previewArea').innerHTML = html;
+        }
+
+        // 导出选课信息
+        function exportSelections() {
+            const selections = JSON.parse(localStorage.getItem('selections'));
+            const students = JSON.parse(localStorage.getItem('students'));
+            const courses = JSON.parse(localStorage.getItem('courses'));
+            
+            if (selections.length === 0) {
+                alert('暂无选课信息可导出！');
+                return;
+            }
+            
+            // 准备导出数据
+            const data = [
+                ['学生姓名', '年级', '班级', '联系电话', '所选课程', '授课教师', '选课时间']
+            ];
+            
+            selections.forEach(selection => {
+                const student = students.find(s => s.id === selection.studentId);
+                const course = courses.find(c => c.id === selection.courseId);
+                
+                if (student && course) {
+                    data.push([
+                        student.name,
+                        student.grade,
+                        student.class,
+                        student.phone,
+                        course.name,
+                        course.teacher,
+                        new Date(selection.selectionTime).toLocaleString()
+                    ]);
+                }
+            });
+            
+            // 创建工作簿和工作表
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '选课信息');
+            
+            // 导出文件
+            XLSX.writeFile(wb, '选课信息导出.xlsx');
+            alert('选课信息导出成功！');
+        }
+
+        // 清空所有数据
+        function clearAllData() {
+            if (confirm('确定要清空所有数据吗？此操作不可恢复！')) {
+                localStorage.setItem('students', JSON.stringify([]));
+                localStorage.setItem('courses', JSON.stringify([]));
+                localStorage.setItem('selections', JSON.stringify([]));
+                localStorage.setItem('selectionTime', JSON.stringify({ start: null, end: null }));
+                
+                document.getElementById('studentFileInfo').innerHTML = '';
+                document.getElementById('courseFileInfo').innerHTML = '';
+                document.getElementById('selectionLink').innerHTML = '';
+                document.getElementById('previewArea').innerHTML = '';
+                
+                updateCourseTable();
+                alert('所有数据已清空！');
+            }
+        }
+
+        // 初始化页面
+        function initPage() {
+            if (localStorage.getItem('adminLoggedIn') === 'true') {
+                document.getElementById('loginArea').style.display = 'none';
+                document.getElementById('mainArea').style.display = 'block';
+            } else if (localStorage.getItem('studentLoggedIn') === 'true') {
+                document.getElementById('loginArea').style.display = 'none';
+                document.getElementById('mainArea').style.display = 'block';
+                updateStudentInfo();
+                loadAvailableCourses();
+            }
+            
+            updateCourseTable();
+            updateSelectionStatus();
+        }
+
+        // 页面加载时初始化
+        window.onload = initPage;
+    </script>
+</body>
+</html>
